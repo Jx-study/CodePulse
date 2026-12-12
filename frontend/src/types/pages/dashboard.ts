@@ -82,7 +82,6 @@ export interface LevelProgress {
   attempts: number;
   bestTime: number;
   bestScore?: number; // 百分制 0-100，undefined = 尚未練習
-  completedAt?: string;
   teachingCompleted?: boolean; // 教學模式是否已完成（停留 >= 30 秒）
 }
 
@@ -139,13 +138,12 @@ interface BaseNodeProps {
 
 export interface LevelNodeProps extends BaseNodeProps {
   level: Level;
-  status: LevelStatus;
-  stars: ScoreLevel;
-  isLocked: boolean;
-
+  progress?: LevelProgress; // 未登入或沒有紀錄時為 undefined
+  isPracticeLocked: boolean; // 練習的前置條件未滿足；教學一律開放
+  isRecommended?: boolean; // 全圖唯一的建議節點
   isBossLevel?: boolean; // 是否為 Boss Level
   pathMetadata?: PathMetadata; // 路徑元數據
-  categoryColor?: string; // 分類主題色（Boss Level 光暈用）
+  categoryColor?: string; // 分類主題色（Boss 底座用）
 }
 
 export interface PortalNodeProps extends BaseNodeProps {
@@ -184,6 +182,8 @@ export interface LayoutConfig {
 export interface GraphContainerProps {
   levels: Level[]; // 當前 Graph 的關卡清單
   userProgress: UserProgress; // 使用者進度
+  focusLevelId?: string | null; // 初始鏡頭對準的關卡（建議節點）
+  isProgressReady?: boolean; // 進度載入完成後才做最後一次鏡頭定位
   children: (
     level: Level,
     index: number,

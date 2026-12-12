@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import type { CSSProperties } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import styles from "./LearningDashboard.module.scss";
 
@@ -6,9 +7,14 @@ import ProgressStatsDialog from "./components/ProgressStatsDialog/ProgressStatsD
 import CategoryFilter from "./components/CategoryFilter/CategoryFilter";
 import GraphContainer from "./components/GraphContainer/GraphContainer";
 import LevelNode from "./components/LevelNode/LevelNode";
+import {
+  getLevelNodeVisualState,
+  getPathStatus,
+} from "./components/LevelNode/levelNodeState";
 import PortalNode from "./components/PortalNode/PortalNode";
 import PathConnection from "./components/PathConnection/PathConnection";
 import LevelDialog from "./components/LevelDialog/LevelDialog";
+import MapLegend from "./components/MapLegend";
 import Button from "@/shared/components/Button";
 import Sidebar from "@/shared/components/Sidebar";
 import { toast } from "@/shared/components/Toast";
@@ -34,7 +40,7 @@ import {
 } from "@/services/ProgressService";
 import {
   getLevelProgress,
-  calculateDisplayStatus,
+  getRecommendedLevelId,
   calculateOverallProgress,
   calculateCategoryProgress,
   isProgressTrackableLevel,
@@ -75,10 +81,14 @@ function LearningDashboardInner() {
     tRef.current = t;
   }, [t]);
 
+  // 鏡頭要等進度到了才定位，否則建議節點還沒算出來
+  const [isProgressReady, setIsProgressReady] = useState(false);
+
   useEffect(() => {
     if (isLoading) return;
     if (!isAuthenticated) {
       setUserProgress(INITIAL_USER_PROGRESS);
+      setIsProgressReady(true);
       return;
     }
     fetchMyProgress()
@@ -87,6 +97,9 @@ function LearningDashboardInner() {
       })
       .catch(() => {
         toast.error(tRef.current('errors.progressLoadFailed', '進度載入失敗，請重新整理頁面'));
+      })
+      .finally(() => {
+        setIsProgressReady(true);
       });
   }, [isLoading, isAuthenticated, location.key]);
   const [selectedLevel, setSelectedLevel] = useState<Level | null>(null);
@@ -95,6 +108,8 @@ function LearningDashboardInner() {
     (searchParams.get("category") as CategoryType) || "data-structures",
   );
   const [hasAutoOpened, setHasAutoOpened] = useState(false);
+  // 網址的 levelId 開啟 dialog 後會被清掉，先記下來給初始鏡頭用
+  const [linkedLevelId] = useState(() => searchParams.get("levelId"));
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // 從統一配置獲取所有關卡
@@ -138,10 +153,13 @@ function LearningDashboardInner() {
     activeCategory
   );
 
-  // 使用 ProgressService 計算顯示狀態
-  const getDisplayStatus = (level: Level & { isUnlocked: boolean }) => {
-    return calculateDisplayStatus(level, filteredLevels, userProgress);
-  };
+  // 全圖唯一的建議節點，只在目前分類內挑
+  const recommendedLevelId = getRecommendedLevelId(filteredLevels, userProgress);
+
+  // 從網址指定關卡進來時，鏡頭對準那一關
+  const focusLevelId = filteredLevels.some((level) => level.id === linkedLevelId)
+    ? linkedLevelId
+    : recommendedLevelId;
 
   // 使用 ProgressService 計算進度統計
   const { totalLevels, completedLevels, totalStars, earnedStars, completionRate } =
@@ -151,8 +169,13 @@ function LearningDashboardInner() {
   const selectedLevelPrerequisiteInfo = selectedLevel
     ? getEffectivePrerequisiteInfo(selectedLevel)
     : undefined;
+  // 和節點用同一套判斷：練習通過後不再鎖定
   const isSelectedLevelPracticeLocked = selectedLevel
-    ? !isLevelUnlocked(selectedLevel, userProgress)
+    ? getLevelNodeVisualState(
+        selectedLevel,
+        userProgress.levels[selectedLevel.id],
+        !isLevelUnlocked(selectedLevel, userProgress),
+      ).practiceLocked
     : false;
 
   // 更新 URL 參數
@@ -216,18 +239,8 @@ function LearningDashboardInner() {
       setActiveCategory(targetCategory);
     }
 
-    // 2. 延遲滾動並打開 dialog
+    // 2. 延遲打開 dialog，鏡頭由 GraphContainer 的 focusLevelId 定位
     setTimeout(() => {
-      const levelElement = document.querySelector(
-        `[data-level-id="${levelId}"]`
-      );
-      if (levelElement) {
-        levelElement.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
-      }
-
       if (shouldOpenDialog) {
         setSelectedLevel(targetLevel);
       }
@@ -292,13 +305,34 @@ function LearningDashboardInner() {
 
   return (
     <div className={styles.dashboard}>
+      <div
+        className={styles.categoryAmbient}
+        style={{ "--category-color": categoryColors[activeCategory] } as CSSProperties}
+        aria-hidden="true"
+      />
+
       {/* 全屏垂直關卡地圖 */}
-      <GraphContainer levels={filteredLevels} userProgress={userProgress}>
+      {/* 換分類時重新掛載，鏡頭才會重新定位 */}
+      <GraphContainer
+        key={activeCategory}
+        levels={filteredLevels}
+        userProgress={userProgress}
+        focusLevelId={focusLevelId}
+        isProgressReady={isProgressReady}
+      >
         {(level, _index, position, containerWidth) => {
           // 根據 prerequisites 繪製連線
           const prereqIds = level.prerequisites?.levelIds || [];
           const prereqType = level.prerequisites?.type || "AND";
           const isPortal = level.pathMetadata?.pathType === "portal";
+          // 連線顏色跟著目標節點的練習半環
+          const pathStatus = getPathStatus(
+            getLevelNodeVisualState(
+              level,
+              userProgress.levels[level.id],
+              !level.isUnlocked,
+            ),
+          );
 
           // 使用 LevelService 檢查 Portal 解鎖狀態
           const portalUnlocked =
@@ -329,16 +363,6 @@ function LearningDashboardInner() {
                       filteredLevels.indexOf(prereqLevel),
                       filteredLevels.length,
                     );
-
-                // 決定連線狀態：目標關卡（toNode）的狀態決定連線顏色
-                const targetStatus = getDisplayStatus(level);
-                const pathStatus: "locked" | "unlocked" | "completed" =
-                  targetStatus === "completed"
-                    ? "completed"
-                    : targetStatus === "unlocked" ||
-                        targetStatus === "in-progress"
-                      ? "unlocked"
-                      : "locked";
 
                 return (
                   <PathConnection
@@ -380,9 +404,9 @@ function LearningDashboardInner() {
               ) : (
                 <LevelNode
                   level={level}
-                  status={getDisplayStatus(level)}
-                  stars={userProgress.levels[level.id]?.stars || 0}
-                  isLocked={!level.isUnlocked}
+                  progress={userProgress.levels[level.id]}
+                  isPracticeLocked={!level.isUnlocked}
+                  isRecommended={level.id === recommendedLevelId}
                   position={position}
                   onClick={() => handleLevelClick(level)}
                   isBossLevel={level.pathMetadata?.pathType === "boss"}
@@ -394,6 +418,8 @@ function LearningDashboardInner() {
           );
         }}
       </GraphContainer>
+
+      <MapLegend />
 
       {/* 浮動控制面板（右上角） */}
       <div className={styles.floatingControls}>

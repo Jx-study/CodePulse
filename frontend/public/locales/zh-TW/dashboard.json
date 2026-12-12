@@ -75,8 +75,20 @@
     "goTo": "前往 {{targetCategoryName}}",
     "locked": "完成 Boss Level 以解鎖"
   },
+  "legend": {
+    "label": "地圖圖例",
+    "tutorial": "教學",
+    "practice": "練習",
+    "practiceLocked": "練習未解鎖"
+  },
   "node": {
-    "ariaLabel": "關卡：{{levelName}}"
+    "ariaLabel": "關卡：{{levelName}}",
+    "recommended": "建議下一步",
+    "boss": "Boss 關卡",
+    "bossChip": "BOSS",
+    "tutorialDone": "教學已完成",
+    "practicePassed_one": "練習已通過，{{count}} 顆星",
+    "practicePassed_other": "練習已通過，{{count}} 顆星"
   },
   "levels": {
     "array": {

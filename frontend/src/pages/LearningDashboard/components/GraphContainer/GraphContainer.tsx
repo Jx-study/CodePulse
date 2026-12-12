@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import styles from './GraphContainer.module.scss';
 import {
   calculateNodePosition,
   calculateGraphNodePosition,
   calculateContentBounds,
 } from './utils/positionCalculator';
+import { getFocusLevelIndex } from './utils/focusLevel';
 import { getLayoutConfig } from './utils/layoutConfig';
 import { useZoom } from '@/shared/hooks/useZoom';
 import { useDrag } from '@/shared/hooks/useDrag';
@@ -13,13 +14,21 @@ import { useZoomDisable } from '@/pages/LearningDashboard/context/ZoomDisableCon
 import type { GraphContainerProps } from '@/types';
 
 const CONTENT_PADDING = 300; // 上下內邊距，確保所有內容（包括 tooltip）都可見
-function GraphContainer({ levels, userProgress, children }: GraphContainerProps) {
+function GraphContainer({
+  levels,
+  userProgress,
+  focusLevelId,
+  isProgressReady = true,
+  children,
+}: GraphContainerProps) {
   const { isZoomDisabled: isContextDisabled } = useZoomDisable();
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
   const isZoomDisabled = isContextDisabled || isOverlayOpen;
   const [headerHeight, setHeaderHeight] = useState(0);
   const [isInitialized, setIsInitialized] = useState(false);
   const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);
+  const hasPlacedCameraRef = useRef(false);
+  const hasUserMovedRef = useRef(false);
 
   // 計算內容邊界（考慮所有節點的實際位置）
   // 依賴 windowWidth，確保視窗縮放時使用正確的響應式佈局配置重算
@@ -74,6 +83,9 @@ function GraphContainer({ levels, userProgress, children }: GraphContainerProps)
   // 拖拽功能 (使用 useDrag hook，動態計算邊界)
   const drag = useDrag<HTMLDivElement>({
     enabled: !isZoomDisabled,
+    onDragStart: () => {
+      hasUserMovedRef.current = true;
+    },
     calculateBounds: (container) => {
       const bounds = calculateScrollBounds(container);
       return {
@@ -85,14 +97,29 @@ function GraphContainer({ levels, userProgress, children }: GraphContainerProps)
     },
   });
 
-  // 找到當前進度的關卡（第一個未完成的關卡）
-  const currentLevelIndex = useMemo(() => {
-    const index = levels.findIndex((level) => {
-      const progress = userProgress.levels[level.id];
-      return !progress || !progress.completedAt;
+  // 用 Tab 聚焦畫面外的節點時，瀏覽器會直接捲動容器。
+  // 拖曳邊界只看 offset，所以把捲動量併進 offset 再歸零，否則地圖上半部會拖不到
+  const handleNativeScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const container = event.currentTarget;
+    const { scrollTop, scrollLeft } = container;
+    if (scrollTop === 0 && scrollLeft === 0) return;
+
+    container.scrollTop = 0;
+    container.scrollLeft = 0;
+    hasUserMovedRef.current = true;
+
+    const bounds = calculateScrollBounds(container);
+    drag.setOffset({
+      x: Math.max(-bounds.maxScrollX, Math.min(bounds.maxScrollX, drag.offset.x - scrollLeft)),
+      y: Math.max(bounds.minScrollY, Math.min(bounds.maxScrollY, drag.offset.y - scrollTop)),
     });
-    return index !== -1 ? index : levels.length - 1; // 如果都完成了，定位到最後一關
-  }, [levels, userProgress]);
+  };
+
+  // 初始鏡頭對準建議節點
+  const currentLevelIndex = useMemo(
+    () => getFocusLevelIndex(levels, userProgress, focusLevelId),
+    [levels, userProgress, focusLevelId],
+  );
 
   // 偵測外部 overlay（Dialog/Sidebar）開啟，阻止 wheel/drag 事件穿透
   useEffect(() => {
@@ -142,9 +169,15 @@ function GraphContainer({ levels, userProgress, children }: GraphContainerProps)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [windowWidth, calculateScrollBounds]);
 
-  // 初始化：自動定位到當前進度關卡
+  // 初始定位：進度載入前先放到預設關卡，載入後再移到建議節點，之後不再動（換分類時由父層重新掛載）
+  // 使用者先移動過地圖就保留他的位置
   useEffect(() => {
     if (isInitialized || !drag.containerRef.current || levels.length === 0) return;
+    if (hasUserMovedRef.current) {
+      if (isProgressReady) setIsInitialized(true);
+      return;
+    }
+    if (!isProgressReady && hasPlacedCameraRef.current) return;
 
     const containerHeight = drag.containerRef.current.clientHeight;
     const currentLevel = levels[currentLevelIndex];
@@ -174,9 +207,10 @@ function GraphContainer({ levels, userProgress, children }: GraphContainerProps)
       );
 
       drag.setOffset({ x: 0, y: initialScrollY });
-      setIsInitialized(true);
+      hasPlacedCameraRef.current = true;
+      if (isProgressReady) setIsInitialized(true);
     }
-  }, [isInitialized, levels, currentLevelIndex, zoomLevel, drag, calculateScrollBounds]);
+  }, [isInitialized, isProgressReady, levels, currentLevelIndex, zoomLevel, drag, calculateScrollBounds]);
 
   // ==================== 渲染 ====================
 
@@ -188,6 +222,7 @@ function GraphContainer({ levels, userProgress, children }: GraphContainerProps)
         top: `${headerHeight}px`,
         height: `calc(100% - ${headerHeight}px)`,
       }}
+      onScroll={handleNativeScroll}
       onMouseDown={drag.handleMouseDown}
       onMouseMove={drag.handleMouseMove}
       onMouseUp={drag.handleMouseUp}

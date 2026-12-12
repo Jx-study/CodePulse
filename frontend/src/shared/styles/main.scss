@@ -11,7 +11,7 @@
 
 // 主題
 :root {
-  --primary-color: $primary-color;
+  --primary-color: #{$primary-color};
   /* Light Mode */
   --bg-primary: #{$light-bg-primary};
   --bg-secondary: #{$light-bg-secondary};
@@ -50,6 +50,11 @@
   --glow-color-hover: #{$primary-color};
   --glow-shadow: 0 2px 12px #{rgba($primary-color, 0.2)};
   --glow-shadow-hover: 0 4px 20px #{rgba($primary-color, 0.35)};
+  --recommend-glow: #{rgba($primary-color, 0.5)};
+  --map-ring-plate: #{$dark-bg-tertiary};
+  --map-star-outline: #{$light-text-primary};
+  --map-star-empty: #{$light-text-tertiary};
+  --map-path-locked: #a8a3bd;
 
   /* Header Height */
   --header-height: #{$header-height};
@@ -87,6 +92,11 @@
     --glow-color-hover: #{$white-color};
     --glow-shadow: 0 0 10px #{rgba($primary-color, 0.3)};
     --glow-shadow-hover: 0 0 18px #{rgba($primary-color, 0.6)}, 0 0 38px #{rgba($primary-color, 0.22)};
+    --recommend-glow: #{rgba($white-color, 0.55)};
+    --map-ring-plate: transparent;
+    --map-star-outline: transparent;
+    --map-star-empty: #{rgba($white-color, 0.6)};
+    --map-path-locked: #374151;
   }
 }
 
@@ -117,6 +127,11 @@
   --glow-color-hover: #{$white-color};
   --glow-shadow: 0 0 10px #{rgba($primary-color, 0.3)};
   --glow-shadow-hover: 0 0 18px #{rgba($primary-color, 0.6)}, 0 0 38px #{rgba($primary-color, 0.22)};
+  --recommend-glow: #{rgba($white-color, 0.55)};
+  --map-ring-plate: transparent;
+  --map-star-outline: transparent;
+  --map-star-empty: #{rgba($white-color, 0.6)};
+  --map-path-locked: #374151;
 }
 
 // Explicit light mode (overrides OS dark preference)

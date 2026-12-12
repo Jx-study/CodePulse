@@ -75,8 +75,20 @@
     "goTo": "Go to {{targetCategoryName}}",
     "locked": "Complete the Boss Level to unlock"
   },
+  "legend": {
+    "label": "Map legend",
+    "tutorial": "Tutorial",
+    "practice": "Practice",
+    "practiceLocked": "Practice locked"
+  },
   "node": {
-    "ariaLabel": "Level: {{levelName}}"
+    "ariaLabel": "Level: {{levelName}}",
+    "recommended": "Recommended next",
+    "boss": "Boss level",
+    "bossChip": "BOSS",
+    "tutorialDone": "Tutorial completed",
+    "practicePassed_one": "Practice passed, {{count}} star",
+    "practicePassed_other": "Practice passed, {{count}} stars"
   },
   "levels": {
     "array": {
