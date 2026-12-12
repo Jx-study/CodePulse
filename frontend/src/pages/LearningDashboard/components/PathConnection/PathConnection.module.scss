@@ -10,9 +10,9 @@
   transition: all 0.5s $ease-smooth;
   fill: none;
 
-  // 鎖定狀態 - 灰黑色
+  // 鎖定狀態 - 退居背景，不比可練習的線明顯
   &.locked {
-    stroke: #374151;
+    stroke: var(--map-path-locked);
   }
 
   // 可練習
@@ -25,7 +25,7 @@
   &.completed {
     stroke: $success-color;
     stroke-width: 3.5;
-    filter: drop-shadow(0 0 6px rgba($success-color, 0.75));
+    filter: drop-shadow(0 0 6px rgba($success-color, 0.25));
   }
 
 }

@@ -6,7 +6,7 @@
 $ring-teach: $info-color;
 $ring-practice: $success-color;
 $node-core-bg: $dark-bg-tertiary;
-$ring-track-locked: $dark-border;
+$ring-track-locked: #706a8b;
 $ring-lock-border: #8a85a3;
 $undeveloped-border: #4b4663;
 $undeveloped-icon: #7a7596;
@@ -66,13 +66,33 @@ $undeveloped-icon: #7a7596;
   overflow: visible;
   z-index: 1;
   pointer-events: none;
+  // 淺色模式在環底下墊深色圓環，環色才有足夠對比；深色模式是透明
+  background: radial-gradient(
+    circle closest-side,
+    transparent 81%,
+    var(--map-ring-plate) 82% 95%,
+    transparent 96%
+  );
 
   path {
     fill: none;
-    stroke-width: 6;
     stroke-linecap: round;
-    transition: stroke 0.4s $ease-smooth;
+    transition:
+      stroke 0.4s $ease-smooth,
+      stroke-width 0.4s $ease-smooth;
   }
+}
+
+// 完成的弧比未完成的粗，不靠顏色也分得出來
+.arcTeachDone,
+.arcPracticeDone {
+  stroke-width: 6;
+}
+
+.arcTeachOpen,
+.arcPracticeOpen,
+.arcPracticeLocked {
+  stroke-width: 4;
 }
 
 .arcTeachDone { stroke: $ring-teach; }
@@ -157,7 +177,7 @@ $undeveloped-icon: #7a7596;
   .core { background: $dark-bg-primary; }
   .icon { color: $white-color; }
   .ringLock { right: -1.375rem; }
-  .starsContainer { top: -4.75rem; }
+  .starsContainer { top: -5.25rem; } // 要高過皇冠，兩者同為金色不能重疊
 
   // 白字不壓在分類色上，分類色只用在邊框和 BOSS chip 的暗底
   .levelTooltip {
@@ -216,7 +236,7 @@ $undeveloped-icon: #7a7596;
     transparent 97%
   );
   filter: blur(0.625rem);
-  opacity: 0.75;
+  opacity: 0.35;
   animation: auraSpin 9s linear infinite;
   pointer-events: none;
 }
@@ -227,10 +247,10 @@ $undeveloped-icon: #7a7596;
 
 .bossCrown {
   position: absolute;
-  top: -3.125rem;
+  top: -2.75rem;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 2rem;
+  font-size: 1.75rem;
   color: $star-color;
   z-index: 4;
   filter: drop-shadow(0 0 0.375rem rgba($star-color, 0.7))
@@ -269,10 +289,22 @@ $undeveloped-icon: #7a7596;
     color: $star-color;
     filter: drop-shadow(0 0 0.5rem rgba($star-color, 0.8))
       drop-shadow(0 2px 4px rgba($black-color, 0.6));
+
+    // 淺色模式的深色描邊；先畫描邊再填色，星星本身不會變小
+    svg {
+      overflow: visible;
+    }
+
+    path {
+      stroke: var(--map-star-outline);
+      stroke-width: 70; // FontAwesome viewBox 單位（高 512），露出約 1px
+      stroke-linejoin: round;
+      paint-order: stroke;
+    }
   }
 
   &.empty {
-    color: rgba($white-color, 0.6);
+    color: var(--map-star-empty);
   }
 }
 
@@ -303,6 +335,11 @@ $undeveloped-icon: #7a7596;
   .bossAura {
     animation: none;
   }
+
+  // 不脈動時固定在峰值，建議節點才找得到
+  .recommended .core {
+    box-shadow: 0 0 2rem 0.875rem var(--recommend-glow);
+  }
 }
 
 // ==================== 手機 ====================
@@ -331,7 +368,7 @@ $undeveloped-icon: #7a7596;
     width: 4.5rem; // 72px
     height: 4.5rem;
 
-    .starsContainer { top: -4.25rem; }
+    .starsContainer { top: -4.75rem; }
     .levelTooltip { top: calc(100% + 1.75rem); }
   }
 
@@ -339,7 +376,7 @@ $undeveloped-icon: #7a7596;
   .bossAura { inset: -2.25rem; }
 
   .bossCrown {
-    top: -2.625rem;
-    font-size: 1.625rem;
+    top: -2.375rem;
+    font-size: 1.375rem;
   }
 }
