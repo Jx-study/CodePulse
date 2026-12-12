@@ -296,17 +296,17 @@ End Procedure`,
             result.append([arr[j] for j in range(n) if (mask >> j) & 1])
     return result`,
     lineComplexity: [
-      { lineNumber: 1,  complexity: 'O(2^n)' },                   // def subset_sum(arr, target):
-      { lineNumber: 2,  complexity: 'O(1)' },                     // n = len(arr)
-      { lineNumber: 3,  complexity: 'O(1)' },                     // result = []
-      { lineNumber: 4,  complexity: 'O(2^n)' },                   // for mask in range(1 << n):
-      { lineNumber: 5,  complexity: 'O(1)', context: 'O(2^n)' },  // total = 0
-      { lineNumber: 6,  complexity: 'O(n)', context: 'O(2^n)' },  // for j in range(n):
-      { lineNumber: 7,  complexity: 'O(1)', context: 'O(2^n)' },  // if (mask >> j) & 1:
-      { lineNumber: 8,  complexity: 'O(1)', context: 'O(2^n)' },  // total += arr[j]
-      { lineNumber: 9,  complexity: 'O(1)', context: 'O(2^n)' },  // if total == target:
-      { lineNumber: 10, complexity: 'O(n)', context: 'O(2^n)' },  // result.append(...)
-      { lineNumber: 11, complexity: 'O(1)' },                     // return result
+      { lineNumber: 1,  complexity: 'O(n · 2^n)' },                   // def subset_sum(arr, target):
+      { lineNumber: 2,  complexity: 'O(1)' },                         // n = len(arr)
+      { lineNumber: 3,  complexity: 'O(1)' },                         // result = []
+      { lineNumber: 4,  complexity: 'O(2^n)' },                       // for mask in range(1 << n):
+      { lineNumber: 5,  complexity: 'O(1)', context: 'O(2^n)' },      // total = 0
+      { lineNumber: 6,  complexity: 'O(n)', context: 'O(2^n)' },      // for j in range(n):
+      { lineNumber: 7,  complexity: 'O(1)', context: 'O(n · 2^n)' },  // if (mask >> j) & 1:
+      { lineNumber: 8,  complexity: 'O(1)', context: 'O(n · 2^n)' },  // total += arr[j]
+      { lineNumber: 9,  complexity: 'O(1)', context: 'O(2^n)' },      // if total == target:
+      { lineNumber: 10, complexity: 'O(n)', context: 'O(2^n)' },      // result.append(...)
+      { lineNumber: 11, complexity: 'O(1)' },                         // return result
     ],
   },
 };
