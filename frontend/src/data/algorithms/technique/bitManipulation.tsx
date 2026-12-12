@@ -248,13 +248,13 @@ End Procedure`,
     is_power_of_two = count == 1
     return count, is_power_of_two`,
     lineComplexity: [
-      { lineNumber: 1,  complexity: 'O(n)' },                  // def count_bits(n): (迴圈次數 = 1 的個數)
-      { lineNumber: 2,  complexity: 'O(1)' },                  // count = 0
-      { lineNumber: 3,  complexity: 'O(n)' },                  // while n:
-      { lineNumber: 4,  complexity: 'O(1)', context: 'O(n)' }, // n &= n - 1
-      { lineNumber: 5,  complexity: 'O(1)', context: 'O(n)' }, // count += 1
-      { lineNumber: 6,  complexity: 'O(1)' },                  // is_power_of_two = count == 1
-      { lineNumber: 7,  complexity: 'O(1)' },                  // return count, is_power_of_two
+      { lineNumber: 1,  complexity: 'O(log n)' },                      // def count_bits(n): (迴圈次數 = 1 的個數，最多 O(log n))
+      { lineNumber: 2,  complexity: 'O(1)' },                          // count = 0
+      { lineNumber: 3,  complexity: 'O(log n)' },                      // while n: (迴圈次數 = 1 的個數)
+      { lineNumber: 4,  complexity: 'O(1)', context: 'O(log n)' },     // n &= n - 1
+      { lineNumber: 5,  complexity: 'O(1)', context: 'O(log n)' },     // count += 1
+      { lineNumber: 6,  complexity: 'O(1)' },                          // is_power_of_two = count == 1
+      { lineNumber: 7,  complexity: 'O(1)' },                          // return count, is_power_of_two
     ],
   },
 };

@@ -30,7 +30,7 @@
         "items": [
           "**Single-bit operations**: `a | (1 << k)` sets, `a & (1 << k)` tests, `a & ~(1 << k)` clears and `a ^ (1 << k)` toggles bit k",
           "**XOR swap**: `a = a ^ b`, `b = a ^ b`, `a = a ^ b` swaps two numbers without a temporary variable",
-          "**Clear the lowest 1**: `n & (n - 1)`; repeat it to count 1 bits, and a result of 0 means n is a power of two",
+          "**Clear the lowest 1**: `n & (n - 1)`; repeat it to count 1 bits, and when n > 0 a result of 0 means n is a power of two",
           "**Keep only the lowest 1**: `n & -n` (lowbit), the core of the Fenwick tree",
           "**Parity**: `n & 1` is 1 for odd numbers and 0 for even ones"
         ],
@@ -42,7 +42,8 @@
         "items": [
           "**One bitwise operation**: [[success|O(1)]]",
           "**Counting 1 bits**: one round per 1 bit, at most [[success|O(number of bits)]]",
-          "**Enumerating all subsets of n elements**: 2^n masks, each checking n bits, for [[danger|O(n · 2^n)]] — usually only for n up to about 20"
+          "**Enumerating all subsets of n elements**: 2^n masks, each checking n bits, for [[danger|O(n · 2^n)]] — usually only for n up to about 20",
+          "**Auxiliary space**: most operations use [[success|O(1)]] (excluding output); collecting all subsets takes up to [[danger|O(n · 2^n)]] output space"
         ],
         "icon": "stopwatch"
       },
@@ -104,7 +105,7 @@
     "lowbit_not": "~a = {{notA}}: first flip every bit of a",
     "lowbit_neg": "~a + 1 = {{negA}}: adding 1 carries through the trailing 1s of ~a, turning them into 0 until the 0 at bit {{low}} becomes 1. Computers store negatives in two's complement, so this is -a",
     "lowbit_neg_zero": "~a + 1: ~0 is all ones, and adding 1 carries every bit back to 0, so -0 is still 0",
-    "lowbit_and": "a & -a = {{result}}: a and -a are both 1 only at bit {{low}} and opposite everywhere else, so AND keeps just a's lowest 1. Fenwick trees use this to size each range",
+    "lowbit_and": "a & -a = {{result}}: a and -a are both 1 at bit {{low}}, opposite at every bit higher than bit {{low}}, and both 0 at every bit lower than it, so AND keeps just a's lowest 1. Fenwick trees use this to size each range",
     "lowbit_and_zero": "a = 0 has no 1 bits, so a & -a = 0",
     "count_init": "Initialize: n = {{n}}, count = 0. Each n & (n - 1) clears the lowest set bit, so the number of rounds equals the number of 1s",
     "count_minus_one": "n = {{n}}, and its lowest 1 is at bit {{lowestBit}}. Compute n - 1 = {{minus}}: that bit becomes 0 and every 0 to its right becomes 1",
