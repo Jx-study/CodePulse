@@ -56,6 +56,8 @@
   .legend {
     left: $spacing-sm;
     bottom: $spacing-sm;
-    gap: $spacing-sm;
+    max-width: calc(100% - 7rem); // 右邊留給縮放按鈕，放不下就換行
+    flex-wrap: wrap;
+    gap: $spacing-2xs $spacing-sm;
   }
 }

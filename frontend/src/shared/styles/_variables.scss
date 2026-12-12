@@ -26,12 +26,8 @@ $dark-card-shadow:
 // 漸變色定義
 $gradient-primary: linear-gradient(135deg, #635bff 0%, #7c3aed 100%);
 $gradient-completed: linear-gradient(#43e97b 0%, #38f9d7 100%);
-$gradient-in-progress: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-$gradient-unlocked: linear-gradient(#9EFBD3 0%, #57E9F2 48%, #45D4FB 100%);
 // 關卡節點顏色
 $level-undeveloped-bg: #424242;
-$level-in-progress-glow: rgba(245, 87, 108, 0.5);
-$level-in-progress-glow-strong: rgba(245, 87, 108, 0.8);
 
 // 狀態色彩
 $error-color: #ef4444;

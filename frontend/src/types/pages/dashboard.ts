@@ -82,7 +82,6 @@ export interface LevelProgress {
   attempts: number;
   bestTime: number;
   bestScore?: number; // 百分制 0-100，undefined = 尚未練習
-  completedAt?: string;
   teachingCompleted?: boolean; // 教學模式是否已完成（停留 >= 30 秒）
 }
 
@@ -184,7 +183,7 @@ export interface GraphContainerProps {
   levels: Level[]; // 當前 Graph 的關卡清單
   userProgress: UserProgress; // 使用者進度
   focusLevelId?: string | null; // 初始鏡頭對準的關卡（建議節點）
-  isProgressReady?: boolean; // 進度載入完成前不定位鏡頭
+  isProgressReady?: boolean; // 進度載入完成後才做最後一次鏡頭定位
   children: (
     level: Level,
     index: number,

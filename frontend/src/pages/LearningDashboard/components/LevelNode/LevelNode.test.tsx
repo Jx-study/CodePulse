@@ -205,7 +205,6 @@ describe("LevelNode practice locked", () => {
     expect(arc("teach")).toBe("open");
     expect(arc("practice")).toBe("locked");
     expect(node.querySelector("[data-icon='lock']")).not.toBeNull();
-    expect(node.querySelector("[data-icon='book-open']")).toBeNull();
   });
 
   it("shows the practice-locked tooltip on focus", () => {

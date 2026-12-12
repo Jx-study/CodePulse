@@ -108,6 +108,8 @@ function LearningDashboardInner() {
     (searchParams.get("category") as CategoryType) || "data-structures",
   );
   const [hasAutoOpened, setHasAutoOpened] = useState(false);
+  // 網址的 levelId 開啟 dialog 後會被清掉，先記下來給初始鏡頭用
+  const [linkedLevelId] = useState(() => searchParams.get("levelId"));
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // 從統一配置獲取所有關卡
@@ -154,6 +156,11 @@ function LearningDashboardInner() {
   // 全圖唯一的建議節點，只在目前分類內挑
   const recommendedLevelId = getRecommendedLevelId(filteredLevels, userProgress);
 
+  // 從網址指定關卡進來時，鏡頭對準那一關
+  const focusLevelId = filteredLevels.some((level) => level.id === linkedLevelId)
+    ? linkedLevelId
+    : recommendedLevelId;
+
   // 使用 ProgressService 計算進度統計
   const { totalLevels, completedLevels, totalStars, earnedStars, completionRate } =
     calculateOverallProgress(allLevels, userProgress);
@@ -162,8 +169,13 @@ function LearningDashboardInner() {
   const selectedLevelPrerequisiteInfo = selectedLevel
     ? getEffectivePrerequisiteInfo(selectedLevel)
     : undefined;
+  // 和節點用同一套判斷：練習通過後不再鎖定
   const isSelectedLevelPracticeLocked = selectedLevel
-    ? !isLevelUnlocked(selectedLevel, userProgress)
+    ? getLevelNodeVisualState(
+        selectedLevel,
+        userProgress.levels[selectedLevel.id],
+        !isLevelUnlocked(selectedLevel, userProgress),
+      ).practiceLocked
     : false;
 
   // 更新 URL 參數
@@ -227,18 +239,8 @@ function LearningDashboardInner() {
       setActiveCategory(targetCategory);
     }
 
-    // 2. 延遲滾動並打開 dialog
+    // 2. 延遲打開 dialog，鏡頭由 GraphContainer 的 focusLevelId 定位
     setTimeout(() => {
-      const levelElement = document.querySelector(
-        `[data-level-id="${levelId}"]`
-      );
-      if (levelElement) {
-        levelElement.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
-      }
-
       if (shouldOpenDialog) {
         setSelectedLevel(targetLevel);
       }
@@ -315,7 +317,7 @@ function LearningDashboardInner() {
         key={activeCategory}
         levels={filteredLevels}
         userProgress={userProgress}
-        focusLevelId={recommendedLevelId}
+        focusLevelId={focusLevelId}
         isProgressReady={isProgressReady}
       >
         {(level, _index, position, containerWidth) => {

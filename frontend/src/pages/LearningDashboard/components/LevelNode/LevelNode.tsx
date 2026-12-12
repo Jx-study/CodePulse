@@ -66,7 +66,6 @@ function LevelNode({
     styles[position.alignment],
     state.isUndeveloped && styles.undeveloped,
     state.phase === "completed" && styles.completed,
-    state.practiceLocked && styles.practiceLocked,
     showRecommended && styles.recommended,
     isBossLevel && styles.boss,
     pathMetadata?.pathType && styles[pathMetadata.pathType],
