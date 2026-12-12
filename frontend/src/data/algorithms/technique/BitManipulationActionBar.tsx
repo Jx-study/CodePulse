@@ -133,15 +133,18 @@ export const BitManipulationActionBar: React.FC<AlgoActionBarProps> = ({
     if (MODES.includes(v)) onViewModeChange?.(v);
   };
 
-  const invalid = (key: string) => {
-    toast.warning(t(key));
+  const invalid = (key: string, params?: Record<string, string | number>) => {
+    toast.warning(t(key, params));
   };
 
   const handleRun = () => {
     const a = parseInt(inputs.a, 10);
     if (currentMode === "bit_ops") {
       const b = parseInt(inputs.b, 10);
-      if (isNaN(a) || (inputs.op !== "NOT" && isNaN(b))) return invalid("ui.invalidNumber");
+      if (isNaN(a)) return invalid("ui.invalidNumber", { max: MAX_BIT_VALUE });
+      if (inputs.op !== "NOT" && isNaN(b)) {
+        return invalid("ui.invalidNumber", { max: isShift(inputs.op) ? BIT_WIDTH : MAX_BIT_VALUE });
+      }
       const shiftTooLarge = isShift(inputs.op) && b > BIT_WIDTH;
       if (shiftTooLarge) toast.info(t("ui.shiftCapped", { max: BIT_WIDTH }));
       onRun({
@@ -155,24 +158,25 @@ export const BitManipulationActionBar: React.FC<AlgoActionBarProps> = ({
     }
     if (currentMode === "single_bit") {
       const k = parseInt(inputs.k, 10);
-      if (isNaN(a) || isNaN(k)) return invalid("ui.invalidNumber");
+      if (isNaN(a)) return invalid("ui.invalidNumber", { max: MAX_BIT_VALUE });
+      if (isNaN(k)) return invalid("ui.invalidNumber", { max: MAX_K });
       onRun({ type: "bitManipulation", mode: currentMode, a, k, singleOp: inputs.singleOp });
       return;
     }
     if (currentMode === "xor_swap") {
       const b = parseInt(inputs.b, 10);
-      if (isNaN(a) || isNaN(b)) return invalid("ui.invalidNumber");
+      if (isNaN(a) || isNaN(b)) return invalid("ui.invalidNumber", { max: MAX_BIT_VALUE });
       onRun({ type: "bitManipulation", mode: currentMode, a, b });
       return;
     }
     if (currentMode === "lowbit") {
-      if (isNaN(a)) return invalid("ui.invalidNumber");
+      if (isNaN(a)) return invalid("ui.invalidNumber", { max: MAX_BIT_VALUE });
       onRun({ type: "bitManipulation", mode: currentMode, a });
       return;
     }
     if (currentMode === "count_bits") {
       const n = parseInt(inputs.n, 10);
-      if (isNaN(n)) return invalid("ui.invalidNumber");
+      if (isNaN(n)) return invalid("ui.invalidNumber", { max: MAX_BIT_VALUE });
       onRun({ type: "bitManipulation", mode: currentMode, n });
       return;
     }
@@ -245,6 +249,7 @@ export const BitManipulationActionBar: React.FC<AlgoActionBarProps> = ({
     key: "a" | "b" | "k" | "n" | "target",
     max: number,
     name: FieldName = key,
+    onCapped?: () => void,
   ) =>
     field(
       name,
@@ -253,9 +258,11 @@ export const BitManipulationActionBar: React.FC<AlgoActionBarProps> = ({
         value={inputs[key]}
         min={0}
         max={max}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-          set(key, clampNumberInput(e.target.value, 0, max))
-        }
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+          const parsed = parseInt(e.target.value, 10);
+          if (onCapped && !isNaN(parsed) && parsed > max) onCapped();
+          set(key, clampNumberInput(e.target.value, 0, max));
+        }}
         className={`${styles.input} ${styles.valueInput}`}
         disabled={disabled}
         fullWidth={false}
@@ -327,7 +334,9 @@ export const BitManipulationActionBar: React.FC<AlgoActionBarProps> = ({
             )}
             {inputs.op !== "NOT" &&
               (isShift(inputs.op)
-                ? numberInput("b", BIT_WIDTH, "s")
+                ? numberInput("b", BIT_WIDTH, "s", () =>
+                    toast.info(t("ui.shiftCapped", { max: BIT_WIDTH })),
+                  )
                 : numberInput("b", MAX_BIT_VALUE))}
           </>
         )}
