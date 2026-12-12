@@ -330,8 +330,9 @@ function Practice() {
     setRetryCount((prev) => prev + 1);
   };
 
+  // 帶上分類，回到地圖時才會落在剛剛那關所在的分類
   const handleBackToDashboard = () => {
-    navigate("/dashboard");
+    navigate(category ? `/dashboard?category=${category}` : "/dashboard");
   };
 
   if (isLoadingQuestions) return <div className={styles.loading}>{t('loading')}</div>;
