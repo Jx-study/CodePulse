@@ -122,7 +122,9 @@ export const GraphCanvas = forwardRef<GraphCanvasRef, GraphCanvasProps>(
     const simNodesRef = useRef<GSimNode[]>([]);
     const isDirectedRef = useRef(isDirected);
     const animDefsRef = useRef<SVGDefsElement | null>(null);
-    const animStateRef = useRef<Map<string, number>>(new Map());
+    const animStateRef = useRef<
+      Map<string, { rafId: number; onComplete?: () => void }>
+    >(new Map());
     const nodeMapRef = useRef<Map<string, Node>>(new Map());
 
     isDirectedRef.current = isDirected;
@@ -648,9 +650,13 @@ export const GraphCanvas = forwardRef<GraphCanvasRef, GraphCanvasProps>(
 
       return () => {
         simulation.stop();
-        animStateRef.current.forEach((id) => cancelAnimationFrame(id));
+        const entries = new Set(animStateRef.current.values());
         animStateRef.current.clear();
         animDefsRef.current = null;
+        entries.forEach((entry) => {
+          cancelAnimationFrame(entry.rafId);
+          entry.onComplete?.();
+        });
       };
     }, [nodeIds, width, height, isDirected, structureType]); // links 不放入，addEdge 不重建
 
@@ -1010,7 +1016,17 @@ export const GraphCanvas = forwardRef<GraphCanvasRef, GraphCanvasProps>(
         onComplete?: () => void,
       ) {
         const BLEND = 0.12;
-        if (sourceId === targetId) return;
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          onComplete?.();
+        };
+
+        if (sourceId === targetId) {
+          finish();
+          return;
+        }
 
         // Try caller's direction first; fallback to reverse for undirected graphs.
         // elemSourceId/elemTargetId = the direction the SVG element is actually stored.
@@ -1034,7 +1050,7 @@ export const GraphCanvas = forwardRef<GraphCanvasRef, GraphCanvasProps>(
         }
 
         if (!linkEl) {
-          onComplete?.();
+          finish();
           return;
         }
 
@@ -1044,7 +1060,7 @@ export const GraphCanvas = forwardRef<GraphCanvasRef, GraphCanvasProps>(
           : rawStroke;
 
         if (fromColor === toColor) {
-          onComplete?.();
+          finish();
           return;
         }
 
@@ -1062,21 +1078,32 @@ export const GraphCanvas = forwardRef<GraphCanvasRef, GraphCanvasProps>(
 
         const existing = animStateRef.current.get(key);
         if (existing !== undefined) {
-          cancelAnimationFrame(existing);
+          cancelAnimationFrame(existing.rafId);
+          animStateRef.current.delete(key);
+          if (elemKey !== key && animStateRef.current.get(elemKey) === existing) {
+            animStateRef.current.delete(elemKey);
+          }
           if (animDefsRef.current) {
             const ad = d3Select(animDefsRef.current);
             ad.select(`#${gradId}`).remove();
             ad.select(`#${arrowMarkerId}`).remove();
           }
+          existing.onComplete?.();
         }
 
+        const entry = { rafId: 0, onComplete: finish };
         const setAnimState = (id: number) => {
-          animStateRef.current.set(key, id);
-          if (elemKey !== key) animStateRef.current.set(elemKey, id);
+          entry.rafId = id;
+          animStateRef.current.set(key, entry);
+          if (elemKey !== key) animStateRef.current.set(elemKey, entry);
         };
         const deleteAnimState = () => {
-          animStateRef.current.delete(key);
-          if (elemKey !== key) animStateRef.current.delete(elemKey);
+          if (animStateRef.current.get(key) === entry) {
+            animStateRef.current.delete(key);
+          }
+          if (elemKey !== key && animStateRef.current.get(elemKey) === entry) {
+            animStateRef.current.delete(elemKey);
+          }
         };
 
         const elemFilter = (d: GSimLink) =>
@@ -1086,7 +1113,11 @@ export const GraphCanvas = forwardRef<GraphCanvasRef, GraphCanvasProps>(
         const tick = () => {
           const svgEl = svgRef.current;
           const defs = animDefsRef.current;
-          if (!svgEl || !defs) return;
+          if (!svgEl || !defs) {
+            deleteAnimState();
+            finish();
+            return;
+          }
 
           const s = Math.min((performance.now() - startTime) / duration, 1);
           const linkT = s;
@@ -1097,7 +1128,11 @@ export const GraphCanvas = forwardRef<GraphCanvasRef, GraphCanvasProps>(
           const nodes = simNodesRef.current;
           const src = nodes.find((n) => n.id === sourceId);
           const tgt = nodes.find((n) => n.id === targetId);
-          if (!src || !tgt) return;
+          if (!src || !tgt) {
+            deleteAnimState();
+            finish();
+            return;
+          }
 
           const p1 = circleBoundaryPoint(
             { x: src.x ?? 0, y: src.y ?? 0, r: src.radius },
@@ -1193,7 +1228,7 @@ export const GraphCanvas = forwardRef<GraphCanvasRef, GraphCanvasProps>(
             }
 
             deleteAnimState();
-            onComplete?.();
+            finish();
           }
         };
 

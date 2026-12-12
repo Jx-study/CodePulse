@@ -1,4 +1,4 @@
-﻿import {
+import {
   useEffect,
   useRef,
   forwardRef,
@@ -77,7 +77,9 @@ export const D3Canvas = forwardRef<
     const contentRef = useRef<HTMLDivElement | null>(null);
     const elementsRef = useRef<BaseElement[]>(elements);
     const animDefsRef = useRef<SVGDefsElement | null>(null);
-    const animStateRef = useRef<Map<string, number>>(new Map());
+    const animStateRef = useRef<
+      Map<string, { rafId: number; onComplete?: () => void }>
+    >(new Map());
     const isDirectedRef = useRef(isDirected);
     const shouldHideArrowRef = useRef(false);
 
@@ -157,6 +159,13 @@ export const D3Canvas = forwardRef<
         onComplete?: () => void,
       ) {
         const BLEND = 0.12;
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          onComplete?.();
+        };
+
         const els = elementsRef.current;
         const srcEl = els.find((e) => String(e.id) === sourceId) as
           | Node
@@ -164,8 +173,10 @@ export const D3Canvas = forwardRef<
         const tgtEl = els.find((e) => String(e.id) === targetId) as
           | Node
           | undefined;
-        if (!srcEl || !tgtEl) return;
-        if (srcEl.id === tgtEl.id) return;
+        if (!srcEl || !tgtEl || srcEl.id === tgtEl.id) {
+          finish();
+          return;
+        }
 
         const linkEl = d3
           .select(svgRef.current)
@@ -197,19 +208,36 @@ export const D3Canvas = forwardRef<
 
         const existing = animStateRef.current.get(key);
         if (existing !== undefined) {
-          cancelAnimationFrame(existing);
+          cancelAnimationFrame(existing.rafId);
+          animStateRef.current.delete(key);
           if (animDefsRef.current) {
             const ad = d3.select(animDefsRef.current);
             ad.select(`#${gradId}`).remove();
             ad.select(`#${arrowMarkerId}`).remove();
           }
+          existing.onComplete?.();
         }
+
+        const entry = { rafId: 0, onComplete: finish };
+        const setAnimState = (id: number) => {
+          entry.rafId = id;
+          animStateRef.current.set(key, entry);
+        };
+        const deleteAnimState = () => {
+          if (animStateRef.current.get(key) === entry) {
+            animStateRef.current.delete(key);
+          }
+        };
 
         const startTime = performance.now();
         const tick = () => {
           const svgEl = svgRef.current;
           const defs = animDefsRef.current;
-          if (!svgEl || !defs) return;
+          if (!svgEl || !defs) {
+            deleteAnimState();
+            finish();
+            return;
+          }
 
           const s = Math.min((performance.now() - startTime) / duration, 1);
           const linkT = Math.min(s / 0.75, 1);
@@ -222,7 +250,11 @@ export const D3Canvas = forwardRef<
           const tgtN = els.find((e) => String(e.id) === targetId) as
             | Node
             | undefined;
-          if (!srcN || !tgtN) return;
+          if (!srcN || !tgtN) {
+            deleteAnimState();
+            finish();
+            return;
+          }
 
           const p1 = circleBoundaryPoint(
             {
@@ -324,7 +356,7 @@ export const D3Canvas = forwardRef<
           }
 
           if (s < 1) {
-            animStateRef.current.set(key, requestAnimationFrame(tick));
+            setAnimState(requestAnimationFrame(tick));
           } else {
             d3.select(svgEl)
               .selectAll<SVGPathElement, unknown>("path.link")
@@ -370,12 +402,12 @@ export const D3Canvas = forwardRef<
                 .attr("marker-end", "none");
             }
 
-            animStateRef.current.delete(key);
-            onComplete?.();
+            deleteAnimState();
+            finish();
           }
         };
 
-        animStateRef.current.set(key, requestAnimationFrame(tick));
+        setAnimState(requestAnimationFrame(tick));
       },
     }),
     []);
@@ -488,9 +520,13 @@ export const D3Canvas = forwardRef<
         if (svgElement) {
           d3.select(svgElement).selectAll("*").interrupt();
         }
-        animStateRef.current.forEach((id) => cancelAnimationFrame(id));
+        const entries = Array.from(animStateRef.current.values());
         animStateRef.current.clear();
         animDefsRef.current = null;
+        entries.forEach((entry) => {
+          cancelAnimationFrame(entry.rafId);
+          entry.onComplete?.();
+        });
       };
     }, [
       elements,

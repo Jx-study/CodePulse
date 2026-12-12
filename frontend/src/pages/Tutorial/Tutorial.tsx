@@ -1,6 +1,7 @@
 import {
   useState,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useCallback,
@@ -392,6 +393,7 @@ function TutorialContent() {
   const graphCanvasRef = useRef<GraphCanvasRef | null>(null);
   const d3CanvasRef = useRef<D3CanvasRef | null>(null);
   const isAnimatingRef = useRef(false);
+  const animTokenRef = useRef(0);
   const isPlayingRef = useRef(false);
   const handleNextRef = useRef<() => void>(() => {});
   const codeEditorRef = useRef<CodeEditorHandle>(null);
@@ -984,6 +986,15 @@ function TutorialContent() {
 
   isPlayingRef.current = isPlaying;
 
+  const invalidateLinkAnimation = () => {
+    animTokenRef.current += 1;
+    isAnimatingRef.current = false;
+  };
+
+  useLayoutEffect(() => {
+    invalidateLinkAnimation();
+  }, [currentStep, activeSteps]);
+
   const handleNext = useCallback(() => {
     if (currentStep >= activeSteps.length - 1) {
       setIsPlaying(false);
@@ -1027,6 +1038,7 @@ function TutorialContent() {
     }
 
     const gc = activeCanvas;
+    const token = animTokenRef.current;
     isAnimatingRef.current = true;
     let completed = 0;
     const duration = Math.round(
@@ -1039,6 +1051,7 @@ function TutorialContent() {
         : "#888";
 
       gc.animateLink(link.sourceId, link.targetId, toColor, duration, () => {
+        if (animTokenRef.current !== token) return;
         completed += 1;
         if (completed === changedLinks.length) {
           isAnimatingRef.current = false;
@@ -1057,12 +1070,18 @@ function TutorialContent() {
   ]);
   handleNextRef.current = handleNext;
 
-  const handlePrev = () => setCurrentStep((prev) => Math.max(prev - 1, 0));
+  const handlePrev = () => {
+    invalidateLinkAnimation();
+    setCurrentStep((prev) => Math.max(prev - 1, 0));
+    setIsPlaying(false);
+  };
   const handleResetStep = () => {
+    invalidateLinkAnimation();
     setCurrentStep(0);
     setIsPlaying(false);
   };
   const handleStepChange = (step: number) => {
+    invalidateLinkAnimation();
     setCurrentStep(step);
     setIsPlaying(false); // 手動跳轉時暫停播放
   };
