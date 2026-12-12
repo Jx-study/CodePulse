@@ -75,6 +75,12 @@
     "goTo": "Go to {{targetCategoryName}}",
     "locked": "Complete the Boss Level to unlock"
   },
+  "legend": {
+    "label": "Map legend",
+    "tutorial": "Tutorial",
+    "practice": "Practice",
+    "practiceLocked": "Practice locked"
+  },
   "node": {
     "ariaLabel": "Level: {{levelName}}",
     "recommended": "Recommended next",

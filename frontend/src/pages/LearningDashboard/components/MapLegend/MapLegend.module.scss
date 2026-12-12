@@ -1,0 +1,61 @@
+// 兩種主題都用深底，圖例的環色才會和節點上看到的一致
+.legend {
+  position: fixed;
+  left: $spacing-md;
+  bottom: $spacing-md;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  margin: 0;
+  padding: $spacing-xs $spacing-sm;
+  list-style: none;
+  background: rgba($dark-bg-secondary, 0.9);
+  border: 1px solid rgba($white-color, 0.15);
+  border-radius: $radius-md;
+  color: $dark-text-primary;
+  font-size: $font-xs;
+  white-space: nowrap;
+  pointer-events: none; // 不擋地圖拖曳
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: $spacing-2xs;
+}
+
+.ring {
+  width: 1.125rem;
+  height: 1.125rem;
+
+  path {
+    fill: none;
+    stroke-linecap: round;
+  }
+}
+
+.teach,
+.practice {
+  stroke-width: 3;
+}
+
+.teach { stroke: $info-color; }
+.practice { stroke: $success-color; }
+
+.rest {
+  stroke: rgba($white-color, 0.3);
+  stroke-width: 1.5;
+}
+
+.lock {
+  font-size: $font-xs;
+}
+
+@media (max-width: $mobile-max) {
+  .legend {
+    left: $spacing-sm;
+    bottom: $spacing-sm;
+    gap: $spacing-sm;
+  }
+}

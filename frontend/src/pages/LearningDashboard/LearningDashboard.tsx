@@ -14,6 +14,7 @@ import {
 import PortalNode from "./components/PortalNode/PortalNode";
 import PathConnection from "./components/PathConnection/PathConnection";
 import LevelDialog from "./components/LevelDialog/LevelDialog";
+import MapLegend from "./components/MapLegend";
 import Button from "@/shared/components/Button";
 import Sidebar from "@/shared/components/Sidebar";
 import { toast } from "@/shared/components/Toast";
@@ -415,6 +416,8 @@ function LearningDashboardInner() {
           );
         }}
       </GraphContainer>
+
+      <MapLegend />
 
       {/* 浮動控制面板（右上角） */}
       <div className={styles.floatingControls}>

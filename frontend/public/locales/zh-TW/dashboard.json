@@ -75,6 +75,12 @@
     "goTo": "前往 {{targetCategoryName}}",
     "locked": "完成 Boss Level 以解鎖"
   },
+  "legend": {
+    "label": "地圖圖例",
+    "tutorial": "教學",
+    "practice": "練習",
+    "practiceLocked": "練習未解鎖"
+  },
   "node": {
     "ariaLabel": "關卡：{{levelName}}",
     "recommended": "建議下一步",
